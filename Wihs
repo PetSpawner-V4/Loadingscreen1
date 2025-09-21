@@ -1,0 +1,180 @@
+-- Pet Spawner UI (Draggable + Reliable Minimize)
+local TweenService = game:GetService("TweenService")
+
+-- Create ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "PetSpawnerGUI"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = game.CoreGui
+
+-- Main Frame
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 400, 0, 300)
+mainFrame.Position = UDim2.new(0.5, -200, 0.5, -150)
+mainFrame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+mainFrame.BorderSizePixel = 0
+mainFrame.BackgroundTransparency = 0.8
+mainFrame.Active = true
+mainFrame.Draggable = true
+mainFrame.Parent = screenGui
+
+local mainCorner = Instance.new("UICorner")
+mainCorner.CornerRadius = UDim.new(0, 12)
+mainCorner.Parent = mainFrame
+
+-- Title (leave room for minimize button)
+local title = Instance.new("TextLabel")
+title.Name = "Title"
+title.Size = UDim2.new(1, -50, 0, 40) -- leaves space for button
+title.Position = UDim2.new(0, 10, 0, 0)
+title.BackgroundTransparency = 1
+title.Text = "Pet Spawner"
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.Font = Enum.Font.SourceSansBold
+title.TextSize = 28
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = mainFrame
+
+-- Minimize Button
+local minimizeBtn = Instance.new("TextButton")
+minimizeBtn.Name = "Minimize"
+minimizeBtn.Size = UDim2.new(0, 40, 0, 40)
+minimizeBtn.Position = UDim2.new(1, -45, 0, 0)
+minimizeBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+minimizeBtn.Text = "-"
+minimizeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+minimizeBtn.Font = Enum.Font.SourceSansBold
+minimizeBtn.TextSize = 24
+minimizeBtn.Parent = mainFrame
+
+local miniCorner = Instance.new("UICorner")
+miniCorner.CornerRadius = UDim.new(0, 8)
+miniCorner.Parent = minimizeBtn
+
+-- CONTENT CONTAINER (easy to hide/show)
+local content = Instance.new("Frame")
+content.Name = "Content"
+content.Size = UDim2.new(1, 0, 1, -40) -- below title
+content.Position = UDim2.new(0, 0, 0, 40)
+content.BackgroundTransparency = 1
+content.Parent = mainFrame
+
+-- Pet Name TextBox
+local textBox = Instance.new("TextBox")
+textBox.Name = "PetName"
+textBox.Size = UDim2.new(0.9, 0, 0, 40)
+textBox.Position = UDim2.new(0.05, 0, 0.05, 0)
+textBox.PlaceholderText = "Type Pet Here"
+textBox.Text = ""
+textBox.ClearTextOnFocus = false
+textBox.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+textBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+textBox.Font = Enum.Font.SourceSansBold
+textBox.TextSize = 20
+textBox.Parent = content
+
+local tbCorner = Instance.new("UICorner")
+tbCorner.CornerRadius = UDim.new(0, 8)
+tbCorner.Parent = textBox
+
+-- Option Buttons (MFR, NFR, FR)
+local options = {"MFR", "NFR", "FR"}
+local optionButtons = {}
+for i, v in ipairs(options) do
+	local btn = Instance.new("TextButton")
+	btn.Name = "Option_"..v
+	btn.Size = UDim2.new(0.25, 0, 0, 40)
+	btn.Position = UDim2.new(0.05 + (i-1)*0.3, 0, 0.25, 0)
+	btn.Text = v
+	btn.BackgroundColor3 = Color3.fromRGB(120, 0, 120) -- purple background
+	btn.TextColor3 = Color3.fromRGB(200, 200, 200) -- gray text
+	btn.Font = Enum.Font.SourceSansBold
+	btn.TextSize = 20
+	btn.Parent = content
+
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, 8)
+	c.Parent = btn
+
+	table.insert(optionButtons, btn)
+end
+
+-- Spawn Button
+local spawnBtn = Instance.new("TextButton")
+spawnBtn.Name = "Spawn"
+spawnBtn.Size = UDim2.new(0.9, 0, 0, 50)
+spawnBtn.Position = UDim2.new(0.05, 0, 0.55, 0)
+spawnBtn.Text = "Spawn"
+spawnBtn.BackgroundColor3 = Color3.fromRGB(0, 200, 0) -- green
+spawnBtn.TextColor3 = Color3.fromRGB(170, 170, 170) -- gray word
+spawnBtn.Font = Enum.Font.SourceSansBold
+spawnBtn.TextSize = 22
+spawnBtn.Parent = content
+
+local spawnCorner = Instance.new("UICorner")
+spawnCorner.CornerRadius = UDim.new(0, 10)
+spawnCorner.Parent = spawnBtn
+
+-- Footer
+local footer = Instance.new("TextLabel")
+footer.Name = "Footer"
+footer.Size = UDim2.new(1, 0, 0, 24)
+footer.Position = UDim2.new(0, 0, 1, -24)
+footer.BackgroundTransparency = 1
+footer.Text = "Made by @scriptplayer"
+footer.TextColor3 = Color3.fromRGB(255, 255, 255)
+footer.Font = Enum.Font.SourceSansItalic
+footer.TextSize = 16
+footer.Parent = content
+
+-- Fade In mainFrame (start faded -> to 0.2 transparency)
+TweenService:Create(mainFrame, TweenInfo.new(0.8, Enum.EasingStyle.Quad), {BackgroundTransparency = 0.2}):Play()
+
+-- Minimize logic
+local minimized = false
+local originalSize = mainFrame.Size
+local originalTitleSize = title.Size
+local originalTitleAlignment = title.TextXAlignment
+
+minimizeBtn.MouseButton1Click:Connect(function()
+	if not minimized then
+		-- Minimize
+		minimized = true
+		-- Hide content
+		content.Visible = false
+		-- Tween frame to small rectangle (keeps position where it is)
+		local goalSize = UDim2.new(0, 220, 0, 40)
+		TweenService:Create(mainFrame, TweenInfo.new(0.25, Enum.EasingStyle.Quad), {Size = goalSize}):Play()
+		-- Expand title area to use the full minimize bar and center text
+		TweenService:Create(title, TweenInfo.new(0.25, Enum.EasingStyle.Quad), {Size = UDim2.new(1, -50, 1, 0)}):Play()
+		title.TextXAlignment = Enum.TextXAlignment.Center
+	else
+		-- Expand back
+		minimized = false
+		-- Tween back to original size
+		TweenService:Create(mainFrame, TweenInfo.new(0.25, Enum.EasingStyle.Quad), {Size = originalSize}):Play()
+		-- Restore title size/alignment
+		TweenService:Create(title, TweenInfo.new(0.25, Enum.EasingStyle.Quad), {Size = originalTitleSize}):Play()
+		title.TextXAlignment = originalTitleAlignment
+		-- Re-show content after animation completes
+		delay(0.26, function()
+			if mainFrame and mainFrame.Parent then
+				content.Visible = true
+			end
+		end)
+	end
+end)
+
+-- (Optional) Example connections: show simple print on Spawn clicked
+spawnBtn.MouseButton1Click:Connect(function()
+	local petName = textBox.Text ~= "" and textBox.Text or textBox.PlaceholderText
+	local chosenOption
+	for _,btn in ipairs(optionButtons) do
+		-- no selection behavior here; user requested plain options in previous steps
+		-- you can add selection logic later if you want
+		if btn.BackgroundTransparency == 0.5 then -- example placeholder
+			chosenOption = btn.Text
+		end
+	end
+	print("Spawn clicked -> Pet:", petName, "Option:", chosenOption or "none")
+end)
